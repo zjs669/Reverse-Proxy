@@ -1,0 +1,7 @@
+# 生成物，不入库
+Frameworks/*
+ReverseProxy.xcodeproj/
+ReverseProxy/Info.plist
+build/
+DerivedData/
+.DS_Store

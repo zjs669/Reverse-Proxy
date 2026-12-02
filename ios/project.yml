@@ -1,0 +1,53 @@
+# XcodeGen 工程定义。用 YAML 而不是提交 .xcodeproj：
+# pbxproj 是易冲突的大 XML，这里 50 行描述清楚，xcodegen generate 一跑就有工程。
+name: ReverseProxy
+options:
+  bundleIdPrefix: com.reverse.proxy
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    # gomobile 产出的 xcframework 只有真机切片，模拟器需要另编一次（见 README）。
+    FRAMEWORK_SEARCH_PATHS:
+      - "$(inherited)"
+      - "$(SRCROOT)/Frameworks"
+    # 不给签名也能构建（拿未签名 IPA 用 Sideloadly 侧载）。
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+
+targets:
+  ReverseProxy:
+    type: application
+    platform: iOS
+    sources:
+      - path: ReverseProxy
+        excludes:
+          - "Info.plist"
+    # info 由 XcodeGen 生成（不手动维护 Info.plist，避免两处漂移）
+    info:
+      path: ReverseProxy/Info.plist
+      properties:
+        CFBundleDisplayName: Reverse-Proxy
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        # 网关只监听 127.0.0.1，走明文 HTTP；iOS 默认禁明文，
+        # NSAllowsLocalNetworking 精确放行本地回环，不放行公网明文。
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        # 需要常驻播放静音音频以维持后台运行（见 README「后台保活」）。
+        UIBackgroundModes:
+          - audio
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.reverse.proxy.ios
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+    dependencies:
+      # gomobile bind 产物；不存在时先跑 scripts/build.sh。
+      - framework: Frameworks/Gateway.xcframework
+        embed: true
